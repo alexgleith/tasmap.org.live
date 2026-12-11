@@ -2,11 +2,12 @@
 <html lang="en">
   <head>
     <meta charset="utf-8">
-    <meta name="description" content="TasMap.org — A fast, lightweight map viewer for Tasmanian government spatial data from the LIST.">
+    <meta name="description" content="tasmap.org — A fast, lightweight map viewer for Tasmanian government spatial data from the LIST.">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>TasMap.org</title>
+    <title>tasmap.org</title>
 
-    <link rel="icon" href="favicon.ico" type="image/x-icon">
+    <link rel="icon" href="favicon.svg" type="image/svg+xml">
+    <link rel="icon" href="favicon.ico" sizes="any">
     <link rel="apple-touch-icon" href="apple-touch-icon.png">
 
     <link rel="stylesheet" href="https://unpkg.com/maplibre-gl@5.6.0/dist/maplibre-gl.css">
@@ -19,7 +20,12 @@
       <div class="nav-left">
         <button class="nav-btn mobile-only" id="sidebar-toggle-btn" title="Toggle layers"><i class="fa-solid fa-layer-group"></i></button>
         <div class="nav-brand-group">
-          <a class="nav-brand" href="/">tasmap.org</a>
+          <a class="nav-brand" href="/">
+            <svg class="nav-logo" viewBox="8 5 49 53" aria-hidden="true">
+              <path fill="currentColor" d="M10 6.5 L15.5 7.2 L20.5 11.2 L27.5 12.6 L34.5 12.2 L43 11.5 L49.5 10.2 L52.8 7 L54.2 11.5 L55.5 13 L55.5 19.5 L53.2 23 L54.2 29.5 L51.8 32.5 L51.5 36.5 L49 39 L48 44 L47.2 48.5 L44.2 50.5 L42.2 49.5 L42.8 45.2 L40.2 44.5 L39 49.5 L36.2 53.5 L34 56.5 L27 56.5 L22.5 56 L21.5 52 L19 49 L16 45.5 L14.5 41.5 L12.2 37.5 L14 34 L13.8 28.5 L11.5 25 L9.8 20 L9 13.5 Z"/>
+            </svg>
+            <span>tasmap.org</span>
+          </a>
           <span class="nav-byline">by <a href="https://auspatious.com" target="_blank" rel="noopener noreferrer">Auspatious</a></span>
         </div>
       </div>
@@ -59,6 +65,7 @@
       <div id="map"></div>
 
       <div id="data-detail">
+        <div id="data-detail-resize" class="data-resize-handle" title="Drag to resize"></div>
         <div class="data-header">
           <ul id="data-tabs"></ul>
           <div class="data-buttons">
@@ -73,7 +80,7 @@
     <div id="about-overlay" class="modal-overlay hidden">
       <div class="modal-box">
         <div class="modal-header">
-          <h2>Welcome to TasMap.org</h2>
+          <h2>Welcome to tasmap.org</h2>
           <button class="modal-close" id="about-close">&times;</button>
         </div>
         <div class="modal-body">
@@ -81,15 +88,16 @@
           <p>A simple, fast, lightweight mapping system. It discovers available datasets from Tasmanian government authorities and provides viewing and feature information retrieval.</p>
 
           <h3>Data sources</h3>
-          <p>Currently supporting Esri REST services from:</p>
+          <p>Currently supporting spatial services and elevation data from:</p>
           <ul>
-            <li><a href="https://www.thelist.tas.gov.au" target="_blank">The LIST</a> — Land Information System Tasmania</li>
+            <li><a href="https://www.thelist.tas.gov.au" target="_blank" rel="noopener noreferrer">The LIST</a> — Land Information System Tasmania</li>
+            <li><a href="https://mapterhorn.com" target="_blank" rel="noopener noreferrer">Mapterhorn</a> — 3D terrain elevation tiles</li>
           </ul>
 
           <h3>Who built this?</h3>
-          <p>Source code on <a href="https://github.com/alexgleith/tasmap.org.live" target="_blank">GitHub</a>.</p>
-          <p>Originally built by Alex Leith for GovHack 2016, rebuilt with MapLibre GL JS.</p>
-          <p>Original source code on <a href="https://github.com/alexgleith/tasmap.org" target="_blank">GitHub</a>.</p>
+          <p>Originally built by Alex Leith for GovHack 2016, maintained by <a href="https://auspatious.com" target="_blank" rel="noopener noreferrer">Auspatious</a> and rebuilt with MapLibre GL JS.</p>
+          <p>Source code on <a href="https://github.com/alexgleith/tasmap.org.live" target="_blank" rel="noopener noreferrer">GitHub</a>.</p>
+          <p>Original source code on <a href="https://github.com/alexgleith/tasmap.org" target="_blank" rel="noopener noreferrer">GitHub</a>.</p>
         </div>
       </div>
     </div>
