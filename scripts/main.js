@@ -127,14 +127,11 @@ const basemapThumbs = {
 };
 
 map.on('load', () => {
-  // 3D terrain DEM source
+  // 3D terrain DEM source (Mapterhorn)
   map.addSource('terrainDEM', {
     type: 'raster-dem',
-    tiles: ['https://s3.amazonaws.com/elevation-tiles-prod/terrarium/{z}/{x}/{y}.png'],
-    encoding: 'terrarium',
-    tileSize: 256,
-    maxzoom: 15,
-    attribution: '© <a href="https://github.com/tilezen/joerd/blob/master/docs/attribution.md">Tilezen Joerd</a>'
+    url: 'https://tiles.mapterhorn.com/tilejson.json',
+    encoding: 'terrarium'
   });
   map.setTerrain({ source: 'terrainDEM', exaggeration: 1.5 });
   map.setSky({
