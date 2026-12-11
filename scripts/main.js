@@ -214,15 +214,44 @@ async function discoverEsriLayers(baseURL, startFolder, label) {
     // Register and render
     listEl.innerHTML = '';
     let currentGroup = null;
+    let currentGroupItems = null;
     for (const layer of layers) {
       allLayers[layer.id] = layer;
 
       if (layer.group !== currentGroup) {
         currentGroup = layer.group;
-        const header = document.createElement('div');
+        const groupEl = document.createElement('div');
+        groupEl.className = 'layer-group';
+        groupEl.dataset.group = currentGroup;
+
+        const header = document.createElement('button');
+        header.type = 'button';
         header.className = 'layer-group-header';
-        header.textContent = currentGroup;
-        listEl.appendChild(header);
+        header.setAttribute('aria-expanded', 'true');
+
+        const chevron = document.createElement('i');
+        chevron.className = 'fa-solid fa-chevron-down group-chevron';
+        chevron.setAttribute('aria-hidden', 'true');
+
+        const titleSpan = document.createElement('span');
+        titleSpan.className = 'group-title';
+        titleSpan.textContent = currentGroup;
+
+        const countSpan = document.createElement('span');
+        countSpan.className = 'group-count';
+
+        header.append(chevron, titleSpan, countSpan);
+
+        currentGroupItems = document.createElement('div');
+        currentGroupItems.className = 'layer-group-items';
+
+        header.addEventListener('click', () => {
+          const collapsed = groupEl.classList.toggle('collapsed');
+          header.setAttribute('aria-expanded', String(!collapsed));
+        });
+
+        groupEl.append(header, currentGroupItems);
+        listEl.appendChild(groupEl);
       }
 
       const div = document.createElement('div');
@@ -230,7 +259,7 @@ async function discoverEsriLayers(baseURL, startFolder, label) {
       div.dataset.layerId = layer.id;
       div.innerHTML = `<span class="layer-check"></span><span class="layer-name">${layer.title}</span>`;
       div.addEventListener('click', () => toggleLayer(layer.id));
-      listEl.appendChild(div);
+      currentGroupItems.appendChild(div);
     }
 
     // Auto-add layers from URL
@@ -301,16 +330,26 @@ function updateLayerListUI() {
     el.querySelector('.layer-check').innerHTML = isActive ? '<i class="fa-solid fa-check"></i>' : '';
   });
 
+  // Update active count badges on group headers
+  document.querySelectorAll('#layer-list .layer-group').forEach(group => {
+    const activeCount = group.querySelectorAll('.layer-group-items .layer-item.active').length;
+    const badge = group.querySelector('.group-count');
+    if (badge) badge.textContent = activeCount > 0 ? String(activeCount) : '';
+  });
+
   // Rebuild pinned active layers section
   const activeSection = document.getElementById('sidebar-active');
   const activeList = document.getElementById('active-layer-list');
+  const activeHeading = activeSection.querySelector('h4');
   activeList.innerHTML = '';
 
   if (addedLayerIds.length === 0) {
+    if (activeHeading) activeHeading.textContent = 'Active Layers';
     activeSection.classList.add('hidden');
     return;
   }
 
+  if (activeHeading) activeHeading.textContent = `Active Layers (${addedLayerIds.length})`;
   activeSection.classList.remove('hidden');
   for (const id of addedLayerIds) {
     const layer = allLayers[id];
@@ -414,12 +453,17 @@ function guid() {
 // ============================================================
 // Display identify results
 // ============================================================
+function setDataDetailOpen(isOpen) {
+  document.getElementById('data-detail').classList.toggle('active', isOpen);
+  document.getElementById('container').classList.toggle('data-detail-open', isOpen);
+}
+
 function handleIdentifyResults(layer, features) {
   if (!features.length) return;
   features.forEach(f => { featureUUIDs[f.uuid] = f; });
   addDataToTable(layer.title, layer.id, features);
   addDataToMap(features);
-  document.getElementById('data-detail').classList.add('active');
+  setDataDetailOpen(true);
 }
 
 function addDataToTable(title, layerId, features) {
@@ -544,7 +588,7 @@ function clearSelectedFeatures() {
 function clearIdentifyResults() {
   document.getElementById('data-tabs').innerHTML = '';
   document.getElementById('data-tab-contents').innerHTML = '';
-  document.getElementById('data-detail').classList.remove('active');
+  setDataDetailOpen(false);
 }
 
 // ============================================================
@@ -757,19 +801,28 @@ if (window.innerWidth <= 768) {
 // Filter
 const filterInput = document.getElementById('filter');
 filterInput.addEventListener('input', () => {
-  const rex = new RegExp(filterInput.value, 'i');
-  document.querySelectorAll('.layer-item').forEach(el => {
+  const query = filterInput.value.trim();
+  let rex;
+  try {
+    rex = new RegExp(filterInput.value, 'i');
+  } catch {
+    rex = new RegExp(filterInput.value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'i');
+  }
+  const hasQuery = query.length > 0;
+
+  document.querySelectorAll('#active-layer-list .layer-item').forEach(el => {
     el.style.display = rex.test(el.querySelector('.layer-name').textContent) ? '' : 'none';
   });
-  // Hide empty group headers
-  document.querySelectorAll('.layer-group-header').forEach(header => {
-    let next = header.nextElementSibling;
+
+  document.querySelectorAll('#layer-list .layer-group').forEach(group => {
     let hasVisible = false;
-    while (next && !next.classList.contains('layer-group-header')) {
-      if (next.style.display !== 'none') hasVisible = true;
-      next = next.nextElementSibling;
-    }
-    header.style.display = hasVisible ? '' : 'none';
+    group.querySelectorAll('.layer-group-items .layer-item').forEach(el => {
+      const match = rex.test(el.querySelector('.layer-name').textContent);
+      el.style.display = match ? '' : 'none';
+      if (match) hasVisible = true;
+    });
+    group.style.display = hasVisible ? '' : 'none';
+    group.classList.toggle('filter-match', hasQuery && hasVisible);
   });
 });
 
@@ -781,16 +834,53 @@ document.getElementById('searchclear').addEventListener('click', () => {
 });
 
 // ============================================================
-// Data panel buttons
+// Data panel buttons & resize
 // ============================================================
 document.getElementById('data-detail-close-btn').addEventListener('click', () => {
-  document.getElementById('data-detail').classList.remove('active');
+  setDataDetailOpen(false);
 });
 
 document.getElementById('data-detail-clear-btn').addEventListener('click', () => {
   clearSelectedFeatures();
   clearIdentifyResults();
 });
+
+const dataResizeHandle = document.getElementById('data-detail-resize');
+const appContainer = document.getElementById('container');
+let isResizingDrawer = false;
+let resizeStartY = 0;
+let resizeStartHeight = 0;
+
+dataResizeHandle.addEventListener('pointerdown', (e) => {
+  e.preventDefault();
+  e.stopPropagation();
+  isResizingDrawer = true;
+  resizeStartY = e.clientY;
+  resizeStartHeight = document.getElementById('data-detail').getBoundingClientRect().height;
+  appContainer.classList.add('resizing');
+  if (dataResizeHandle.setPointerCapture) {
+    dataResizeHandle.setPointerCapture(e.pointerId);
+  }
+});
+
+dataResizeHandle.addEventListener('pointermove', (e) => {
+  if (!isResizingDrawer) return;
+  const maxHeight = Math.max(160, Math.round(window.innerHeight * 0.7));
+  const nextHeight = Math.min(maxHeight, Math.max(120, Math.round(resizeStartHeight + (resizeStartY - e.clientY))));
+  appContainer.style.setProperty('--data-detail-height', `${nextHeight}px`);
+});
+
+function stopDrawerResize(e) {
+  if (!isResizingDrawer) return;
+  isResizingDrawer = false;
+  appContainer.classList.remove('resizing');
+  if (dataResizeHandle.hasPointerCapture && dataResizeHandle.hasPointerCapture(e.pointerId)) {
+    dataResizeHandle.releasePointerCapture(e.pointerId);
+  }
+}
+
+dataResizeHandle.addEventListener('pointerup', stopDrawerResize);
+dataResizeHandle.addEventListener('pointercancel', stopDrawerResize);
 
 // ============================================================
 // About modal
